@@ -93,6 +93,13 @@ function show(m) {
   drawList("as", m.ours, (id) => !pg.has(id));
   $("key").hidden = !missed;
   const x = examples.find((x) => x.q === q && (!x.plurals || $("plurals").checked));
+  // Nothing was left to search for: every word typed is one arabic-search
+  // skips. Say so instead of "left out", which looks like a bug. (Quotes or
+  // punctuation alone are also empty, but they are not common words.)
+  if (m.empty && /[\u0620-\u08ff]/.test(q)) {
+    say(`“${q}” is a very common word, so arabic-search skips it. Add another word.`);
+    return;
+  }
   say(missed ? `Postgres missed ${ads(missed)}.`
     : extra ? `arabic-search left out ${ads(extra)}.`
     : pg.size ? "Both found the same ads."
