@@ -30,6 +30,9 @@ for (const { q, expect } of examples) {
   check(`${q}: every line has a marked word`, [...stock, ...ours].every((r) => r.words.some(([, hit]) => hit)));
   if (process.argv.includes("-v")) for (const [k, l] of [["pg  ", stock], ["ours", ours]]) for (const r of l) console.log("    ", k, text(r), "<", r.words.filter((w) => w[1]).map((w) => w[0]).join(" "));
 }
+check("في alone: nothing left to search for", (await search(db, "في", true)).empty === true);
+check("من alone: nothing left to search for", (await search(db, "من", true)).empty === true);
+check("مطعم: there is something to search for", (await search(db, "مطعم", true)).empty === false);
 check("plurals off: مطاعم finds one line", (await search(db, "مطاعم", false)).ours.length === 1);
 for (const q of ["", "   ", "في", "'\"", "a' OR 1=1 --", "\\ : & | ! ( )", "-مطعم"]) {
   check(`odd input ${JSON.stringify(q)}`, await search(db, q, true).then(() => true, (e) => (console.log(e.message), false)));
