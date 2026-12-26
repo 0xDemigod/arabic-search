@@ -97,7 +97,7 @@ function show(m) {
   // skips. Say so instead of "left out", which looks like a bug. (Quotes or
   // punctuation alone are also empty, but they are not common words.)
   if (m.empty && /[\u0620-\u08ff]/.test(q)) {
-    say(`“${q}” is a very common word, so arabic-search skips it. Add another word.`);
+    say(`Nothing left to search for in “${q}”: arabic-search skips very common words. Add another word.`);
     return;
   }
   say(missed ? `Postgres missed ${ads(missed)}.`
