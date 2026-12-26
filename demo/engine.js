@@ -46,7 +46,8 @@ async function run(db, kind, q) {
 export async function search(db, q, plurals) {
   // arabic_tsquery is NULL when every word typed is skipped (a very common
   // word like في), so there is nothing left to search for. The page says so.
-  const { rows } = await db.query("SELECT arabic_tsquery($1) IS NULL AS empty", [q]);
+const fn = plurals ? "arabic_plural_tsquery" : "arabic_tsquery";
+  const { rows } = await db.query(`SELECT ${fn}($1) IS NULL AS empty`, [q]);
   return {
     empty: rows[0].empty,
     stock: await run(db, "stock", q),
