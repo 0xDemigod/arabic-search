@@ -73,7 +73,7 @@ python3 tests/run_sql_cases.py "-h localhost -U postgres -d yourdb"   # SQL case
 bash scripts/test_packages.sh                         # builds and installs both packages, no database needed
 ```
 
-GitHub runs the same tests on PostgreSQL 13, 14, 15, 16 and 17 for every pull request.
+GitHub runs the same tests on PostgreSQL 13, 14, 15, 16, 17, 18 and 19 for every pull request.
 
 ## Change or add a rule
 
