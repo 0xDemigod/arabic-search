@@ -9,6 +9,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `ھ` (Urdu heh doachashmee, U+06BE) now matches `ه`, so `زهرة` finds `زھرة` (#28). Normalized text changes for words containing `ھ`: rebuild indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`) and refresh any stored normalized values after updating.
 - Demo page: searching only a very common word such as `في` or `من` now says arabic-search skips it and asks for another word, instead of looking broken (#24).
 
+### Fixed
+- `شركة` now finds `الشركة`, and the other way round. Many common words, like `مدرسة`, `سيارة` and `فندق`, were missed when only one side had `ال`. `arabic_tsquery` and `arabic_prefix_tsquery` now look for both stems. Run `sql/arabic_search.sql` again to get it. This fix only changes the query, so it needs no `REINDEX`.
+
 ## 0.5.0 (2026-12-26)
 
 ### Upgrading
