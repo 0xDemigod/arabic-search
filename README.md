@@ -18,6 +18,8 @@ Postgres ships an `arabic` text search configuration. Tested on PostgreSQL 16, c
 | --- | --- | --- |
 | `الأمل` / `الامل`, `مدرسة` / `مدرسه` | matches | matches |
 | tashkeel, tatweel, PDF presentation forms, `١٢٣` / `123` | matches | matches |
+| `شركة` / `الشركة`, `مدرسة` / `المدرسة` | matches | matches |
+| `فندق` / `الفندق`, `سيارات` / `السيارات` | no match | matches |
 | `مستشفى` / `مستشفي`, `القرآن` / `القران`, `ٱلرحمن` / `الرحمن` | no match | matches |
 | `مسؤول` / `مسئول`, `شؤون` / `شئون`, `شيء` / `شئ` | no match | matches |
 | Persian `ک` `ی` and digits `۱۲۳`, decimal `١٢٫٥` / `12.5` | no match | matches |
@@ -25,7 +27,7 @@ Postgres ships an `arabic` text search configuration. Tested on PostgreSQL 16, c
 | `مطاعم في القاهرة` typed, stored text has no `في` | no match | matches |
 | quoted phrase `"مدرسة في القاهرة"` | matches | matches |
 
-Plain `LIKE` matched none of these pairs except identical text.
+Plain `LIKE '%…%'` matched only identical text and the two rows with `ال`, and those only when the word without `ال` is the one typed.
 
 ## What it folds together
 
@@ -220,6 +222,7 @@ normalize_arabic("مُسْتَشْفَى الأمل")   # "مستشفي الام
 
 - `على` and the name `علي` become the same word. That is why `على` is not in the stopword list.
 - Broken plurals are not stemmed by Postgres's `arabic` stemmer, so `مطاعم` does not find `مطعم`. The [plurals add-on](#plurals-optional) covers the words in its list.
+- `ال`, `بال` and `لل` in front of a word are handled, but not every attached letter: `شركة` finds `الشركة` and `للشركة`, but not `والشركة`, `وشركة` or `لشركة`.
 - Only ASCII letters are lower-cased, so every language gives exactly the same result.
 - After updating to a new version, rebuild indexes that use these functions (`REINDEX`), because normalized text can change between versions. If you store the result in a column, refresh it too: `UPDATE places SET name = name;`.
 

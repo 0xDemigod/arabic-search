@@ -107,5 +107,26 @@ SELECT pg_temp.expect('curly quotes work for phrase search', arabic_tsquery('“
 SELECT pg_temp.expect('curly quotes keep a quoted stopword exact', arabic_tsquery('“مدرسة في القاهرة”'), '{13}');
 SELECT pg_temp.expect('low double quote works for phrase search', arabic_tsquery('„مدرسة القاهرة”'), '{14}');
 
+-- A word and the same word with ال find each other (the stemmer can give them
+-- different stems, like شرك and شركه).
+INSERT INTO places VALUES
+  (16, 'الشركة العربية للسياحة'),
+  (17, 'شركة النور'),
+  (18, 'الفندق الكبير'),
+  (19, 'والد العروس');
+SELECT pg_temp.expect('شركة finds الشركة', arabic_tsquery('شركة'), '{16,17}');
+SELECT pg_temp.expect('الشركة finds شركة', arabic_tsquery('الشركة'), '{16,17}');
+SELECT pg_temp.expect('بالشركة finds شركة', arabic_tsquery('بالشركة'), '{16,17}');
+SELECT pg_temp.expect('فندق finds الفندق', arabic_tsquery('فندق'), '{18}');
+SELECT pg_temp.expect('with or without ال inside a phrase', arabic_tsquery('"شركة العربية"'), '{16}');
+SELECT pg_temp.expect('minus leaves out both forms', arabic_tsquery('النور -الشركة'), '{}');
+SELECT pg_temp.expect('or with both forms', arabic_tsquery('فندق or شركة'), '{16,17,18}');
+SELECT pg_temp.expect('دين does not find والد', arabic_tsquery('دين'), '{}');
+SELECT pg_temp.expect('prefix: a whole word finds itself with ال', arabic_prefix_tsquery('فندق'), '{18}');
+DO $$ BEGIN
+  IF arabic_tsquery('شركة', 'simple')::text <> U&'''\0634\0631\0643\0647''' THEN RAISE EXCEPTION 'FAIL simple config should not add stems'; END IF;
+  RAISE NOTICE 'ok  simple config adds no stems';
+END $$;
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

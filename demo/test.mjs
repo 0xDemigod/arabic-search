@@ -39,5 +39,10 @@ for (const q of ["", "   ", "في", "'\"", "a' OR 1=1 --", "\\ : & | ! ( )", "-�
 }
 await addLine(db, "قلم رصاص <b>جديد</b>");
 check("an added line is found", (await search(db, "قلم", true)).ours.length === 1);
+await addLine(db, "الشركة العربية للسياحة");
+await addLine(db, "شركة النور للنقل");
+for (const q of ["شركة", "الشركة"]) for (const plurals of [false, true]) {
+  check(`${q} finds both spellings, plurals ${plurals ? "on" : "off"}`, (await search(db, q, plurals)).ours.length === 2);
+}
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

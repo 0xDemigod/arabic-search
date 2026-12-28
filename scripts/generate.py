@@ -166,6 +166,7 @@ $fn$;
 -- 5. arabic_tsquery(text [, config]): turns what a user typed into a query.
 --    Supports web-search syntax: "exact phrase", or, -exclude.
 --    Preserve words inside quotes. Return NULL if only unquoted stopwords remain.
+--    A word also finds itself with "al" in front, and the other way round.
 CREATE OR REPLACE FUNCTION arabic_tsquery(query text, config regconfig DEFAULT 'pg_catalog.arabic')
 RETURNS tsquery
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
@@ -180,12 +181,45 @@ AS $fn$
     FROM pg_catalog.unnest(pg_catalog.string_to_array(arabic_normalize(query), ' '))
          WITH ORDINALITY AS t(w, n)
     WHERE w <> ''
+  ), typed AS (
+    SELECT pg_catalog.string_agg(w, ' ' ORDER BY n) AS txt
+    FROM tokens
+    WHERE coalesce(earlier_quotes, 0) % 2 = 1
+       OR pg_catalog.strpos(w, '"') > 0
+       OR NOT (pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION)}) = ANY ({sql_stop}))
+  ), base AS (
+    SELECT txt, pg_catalog.websearch_to_tsquery(config, txt) AS q FROM typed
+  ),
+  -- The stemmer often gives a word and the same word with "al" in front two
+  -- different stems, so each Arabic word looks for both. Skipped when the
+  -- config doesn't stem Arabic ('simple').
+  words AS (
+    SELECT DISTINCT w,
+           pg_catalog.regexp_replace(w, {sql_u('^(ال|بال|كال|لل)(?=.{3})')}, '') AS bare
+    FROM base, pg_catalog.regexp_split_to_table(txt, {sql_u('[^ء-ي]+')}) AS w
+    WHERE pg_catalog.length(w) >= 3
+      AND pg_catalog.to_tsvector(config, {sql_u('السياره')})
+          <> pg_catalog.to_tsvector('pg_catalog.simple', {sql_u('السياره')})
+  ), stems AS (
+    SELECT pg_catalog.quote_literal(own.v[1]) AS lexeme,
+           '( ' || pg_catalog.string_agg(DISTINCT pg_catalog.quote_literal(form.v[1]), ' | ') || ' )' AS either
+    FROM words
+    CROSS JOIN LATERAL (SELECT pg_catalog.tsvector_to_array(pg_catalog.to_tsvector(config, w)) AS v) own
+    CROSS JOIN LATERAL (
+      SELECT pg_catalog.tsvector_to_array(pg_catalog.to_tsvector(config, f)) AS v
+      FROM pg_catalog.unnest(ARRAY[w, bare, {sql_u('ال')} || w, {sql_u('ال')} || bare]) AS f) form
+    WHERE pg_catalog.cardinality(own.v) = 1 AND pg_catalog.cardinality(form.v) = 1
+    GROUP BY 1
   )
-  SELECT pg_catalog.websearch_to_tsquery(config, pg_catalog.string_agg(w, ' ' ORDER BY n))
-  FROM tokens
-  WHERE coalesce(earlier_quotes, 0) % 2 = 1
-     OR pg_catalog.strpos(w, '"') > 0
-     OR NOT (pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION)}) = ANY ({sql_stop}))
+  -- Swap each word in the finished query for its stems. Everything between
+  -- the words (&, |, !, <->) stays as Postgres wrote it.
+  SELECT coalesce(
+           (SELECT pg_catalog.string_agg(coalesce(s.either, t.m[1], t.m[2]), '' ORDER BY t.n)::tsquery
+            FROM pg_catalog.regexp_matches(q::text, '(''(?:[^'']|'''')*'')|([^'']+)', 'g')
+                 WITH ORDINALITY AS t(m, n)
+            LEFT JOIN stems s ON s.lexeme = t.m[1]),
+           q)
+  FROM base
 $fn$;
 
 -- 6. arabic_prefix_tsquery(text [, config]): for search-as-you-type. Every
@@ -196,13 +230,17 @@ RETURNS tsquery
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 SET search_path FROM CURRENT
 AS $fn$
-  -- Each typed word w becomes (w:* | w-without-"al"-prefix:*), because the
-  -- stemmer drops the article from whole words but not from short fragments.
+  -- Each typed word w becomes (w:* | w-without-"al":* | "al"-and-w:*), because
+  -- the stemmer drops the article from whole words but not from short fragments,
+  -- and can give a word a different stem when it has the article.
   SELECT pg_catalog.to_tsquery(config,
            pg_catalog.string_agg(
              '(' || pg_catalog.quote_literal(w) || ':* | '
                  || pg_catalog.quote_literal(
                       CASE WHEN bare <> '' THEN bare ELSE w END)
+                 || ':* | '
+                 || pg_catalog.quote_literal(
+                      CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
                  || ':*)',
              ' & ' ORDER BY n))
   FROM (
