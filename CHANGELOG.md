@@ -2,15 +2,21 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.6.0 (2026-12-29)
+
+### Upgrading
+- Run `sql/arabic_search.sql` again. The plurals add-on hasn't changed, so its file doesn't need to run again.
+- If your text has `ھ` (Urdu heh doachashmee, U+06BE), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows, even ones 0.5.0 found.
+- If your text doesn't have `ھ`, there is nothing to rebuild. The `ال` fix only changes the query.
+- JavaScript and Python: if you saved normalized text that had `ھ`, normalize it again. The `ال` fix is in the SQL file, not in these packages.
 
 ### Added
-- CI now runs the tests on PostgreSQL 18 and 19 as well (#23).
-- `ھ` (Urdu heh doachashmee, U+06BE) now matches `ه`, so `زهرة` finds `زھرة` (#28). Normalized text changes for words containing `ھ`: rebuild indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`) and refresh any stored normalized values after updating.
-- Demo page: searching only a very common word such as `في` or `من` now says arabic-search skips it and asks for another word, instead of looking broken (#24).
+- `ھ` now matches `ه`, so `زهرة` finds `زھرة` (#28, #34, thanks @zeyadsleem).
+- Demo page: searching only a very common word such as `في` or `من` now says arabic-search skips it and asks for another word, instead of looking broken (#24, #35, thanks @zeyadsleem).
+- CI now runs the tests on PostgreSQL 18 and 19 as well (#23, #36, thanks @Vivekbhamboo7).
 
 ### Fixed
-- `شركة` now finds `الشركة`, and the other way round. Many common words, like `مدرسة`, `سيارة` and `فندق`, were missed when only one side had `ال`. `arabic_tsquery` and `arabic_prefix_tsquery` now look for both stems. Run `sql/arabic_search.sql` again to get it. This fix only changes the query, so it needs no `REINDEX`.
+- `شركة` now finds `الشركة`, and the other way round. Many common words, like `مدرسة`, `سيارة` and `فندق`, were missed when only one side had `ال`. `arabic_tsquery` and `arabic_prefix_tsquery` now look for both stems (#37).
 
 ## 0.5.0 (2026-12-26)
 

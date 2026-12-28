@@ -44,6 +44,7 @@ Plain `LIKE '%…%'` matched only identical text and the two rows with `ال`, a
 | `٠١٢٣` `۰۱۲۳` | `0123` | Arabic-Indic and Persian digits |
 | `، ؛ ؟ ٪ ٫ « »` | `, ; ? % . " "` | Arabic punctuation |
 | `ک ی` | `ك ي` | Persian keheh and yeh |
+| `ھ ہ` | `ه` | Urdu forms of heh, so `زهرة` finds `زھرة` |
 | `ڤ پ` | `ف ب` | letters for foreign v and p sounds, so `فيديو` finds `ڤيديو` |
 | invisible marks, extra spaces | removed / one space | zero-width and direction marks, tabs, newlines |
 | `iPhone` | `iphone` | ASCII letters lower-cased |
