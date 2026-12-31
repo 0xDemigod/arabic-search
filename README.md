@@ -78,6 +78,37 @@ ORDER BY ts_rank(arabic_tsvector(name), arabic_tsquery('مستشفي الامل'
 
 `arabic_tsquery` understands web-search syntax (`"exact phrase"`, `or`, `-exclude`) and drops common Arabic stopwords, including Egyptian, Levantine, Gulf and Moroccan ones, only outside quoted phrases, so `مطاعم في القاهرة` doesn't require the word `في`. It uses Postgres's built-in `arabic` stemmer. For mixed Arabic and English text without stemming, pass `'simple'` as the second argument to both `arabic_tsvector` and `arabic_tsquery`.
 
+### From Node.js and Python
+
+Pass the user's text as a query parameter instead of building SQL with string concatenation. With `pg` in Node.js:
+
+```js
+import pg from "pg";
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const q = "مستشفي الامل";
+const { rows } = await pool.query(
+  "SELECT id, name FROM places WHERE arabic_tsvector(name) @@ arabic_tsquery($1)",
+  [q],
+);
+```
+
+With `psycopg` in Python:
+
+```python
+import psycopg
+
+q = "مستشفي الامل"
+with psycopg.connect("dbname=yourdb") as conn:
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, name FROM places WHERE arabic_tsvector(name) @@ arabic_tsquery(%s)",
+            (q,),
+        )
+        print(cur.fetchall())
+```
+
+Both return row 1 (`مستشفى الأمل التخصصي`) from the `places` table used in the examples above.
+
 ### Search as you type
 
 ```sql
