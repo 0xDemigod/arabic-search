@@ -139,6 +139,22 @@ FROM terms,
 
 In a real table, replace the literal text with your column and the literal query with what the user typed, passed as a parameter (`arabic_tsquery($1)`). Escape each word before it goes into a web page, so stored text can't add its own HTML; only the `<b>` tags you add should reach the page.
 
+While someone is still typing, whole words are too strict: `arabic_tsquery` won't match `المدر` to `المدرسة`. Check each stored word against every typed word on its own instead — `arabic_search_terms` gives you the typed words (stopwords already gone) and `arabic_prefix_tsquery` matches the start of a word:
+
+```sql
+SELECT string_agg(
+         CASE WHEN EXISTS (
+                SELECT 1
+                FROM unnest(arabic_search_terms('المدر الجد')) AS typed(term)
+                WHERE arabic_tsvector(w.word) @@ arabic_prefix_tsquery(typed.term))
+              THEN '<b>' || w.word || '</b>'
+              ELSE w.word END,
+         ' ' ORDER BY w.n) AS highlighted
+FROM regexp_split_to_table('المدرسة الابتدائية الجديدة', '\s+')
+       WITH ORDINALITY AS w(word, n);
+-- <b>المدرسة</b> الابتدائية <b>الجديدة</b>
+```
+
 ### Typos (optional, needs the free `pg_trgm` extension)
 
 ```sql
