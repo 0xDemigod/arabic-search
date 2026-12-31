@@ -332,8 +332,7 @@
     "لماذا",
     "ليه",
     "ازاي",
-    "امتى",
-    "إيه"
+    "امتى"
   ],
   "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali.",
   "context": [
