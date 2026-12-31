@@ -13,6 +13,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
 - `scripts/test.py`: run every test on Windows without bash, Git Bash or WSL (#3, #8, thanks @haosonqw1322-arch).
 
+### Fixed
+- `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
+
 ## 0.6.0 (2026-12-29)
 
 ### Upgrading
