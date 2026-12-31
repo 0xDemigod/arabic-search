@@ -1,6 +1,6 @@
 {
   "_comment": "Single source of truth for the normalization rules. Run scripts/generate.py after editing. Code points are hex.",
-  "version": "0.2.0",
+  "version": "0.6.0",
   "map": [
     {
       "to": "0627",
@@ -36,9 +36,10 @@
         "0629",
         "06C0",
         "06C1",
-        "06D5"
+        "06D5",
+        "06BE"
       ],
-      "why": "teh marbuta and heh variants -> heh"
+      "why": "teh marbuta and heh variants (incl. Urdu heh doachashmee) -> heh"
     },
     {
       "to": "0643",
@@ -166,9 +167,33 @@
       "to": "0022",
       "from": [
         "00AB",
-        "00BB"
+        "00BB",
+        "201C",
+        "201D",
+        "201E"
       ],
-      "why": "Arabic-style quote marks -> plain double quote"
+      "why": "Arabic-style and curly quote marks -> plain double quote"
+    },
+    {
+      "to": "0641",
+      "from": [
+        "06A4"
+      ],
+      "why": "ڤ (ve, used for foreign v sounds) -> ف"
+    },
+    {
+      "to": "0628",
+      "from": [
+        "067E"
+      ],
+      "why": "پ (pe, used for foreign p sounds) -> ب"
+    },
+    {
+      "to": "062C",
+      "from": [
+        "0686"
+      ],
+      "why": "چ (che, used in Egypt for foreign j sounds) -> ج"
     }
   ],
   "tashkeel": [
@@ -278,7 +303,26 @@
     "علشان",
     "بتاع",
     "بتاعة",
-    "بتاعت"
+    "بتاعت",
+    "ديال",
+    "ديالي",
+    "ديالك",
+    "ديالنا",
+    "تبع",
+    "تبعي",
+    "تبعك",
+    "تبعنا",
+    "شو",
+    "ليش",
+    "علاش",
+    "كيفاش",
+    "دابا",
+    "شنو",
+    "الحين",
+    "هلق",
+    "مشان",
+    "وين",
+    "فين"
   ],
   "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali.",
   "context": [

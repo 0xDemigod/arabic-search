@@ -1,6 +1,6 @@
 {
   "name": "arabic-search",
-  "version": "0.2.0",
+  "version": "0.6.0",
   "description": "Arabic search normalization (hamza, alef maqsura, teh marbuta, tashkeel, digits) that matches the arabic-search SQL functions for Postgres.",
   "license": "MIT",
   "type": "module",
@@ -10,7 +10,10 @@
   "files": ["dist"],
   "sideEffects": false,
   "keywords": ["arabic", "search", "normalize", "normalization", "tashkeel", "hamza", "postgres", "rtl"],
+  "repository": { "type": "git", "url": "git+https://github.com/Sherifelshryf/arabic-search.git", "directory": "js" },
+  "homepage": "https://github.com/Sherifelshryf/arabic-search#readme",
   "scripts": {
+    "prepare": "npm run build",
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.js"
   },

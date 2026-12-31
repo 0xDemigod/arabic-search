@@ -52,6 +52,8 @@ SELECT pg_temp.expect('phrase search', arabic_tsquery('"الطبخ المصري"
 SELECT pg_temp.expect('OR search', arabic_tsquery('صيدليه or مكتبه'), '{4,6}');
 SELECT pg_temp.expect('exclude with minus', arabic_tsquery('مستشفي -التخصصي'), '{}');
 SELECT pg_temp.expect('prefix: search as you type', arabic_prefix_tsquery('المدر'), '{2}');
+SELECT pg_temp.expect('prefix: article alone', arabic_prefix_tsquery('ال'), '{}');
+SELECT pg_temp.expect('prefix: article + one letter finds the pharmacy', arabic_prefix_tsquery('الص'), '{6}');
 SELECT pg_temp.expect('prefix: article + short fragment', arabic_prefix_tsquery('الإسك'), '{10}');
 SELECT pg_temp.expect('prefix: two words', arabic_prefix_tsquery('مستشف الام'), '{1}');
 SELECT pg_temp.expect('prefix: English', arabic_prefix_tsquery('ipho'), '{5}');
@@ -90,6 +92,40 @@ BEGIN
   ORDER BY similarity(arabic_normalize(name), arabic_normalize('مستشقى الامال')) DESC LIMIT 1;
   IF best <> 1 THEN RAISE EXCEPTION 'FAIL fuzzy: best match was %', best; END IF;
   RAISE NOTICE 'ok  fuzzy match with pg_trgm';
+END $$;
+
+-- Keep these rows separate from the earlier prefix and fuzzy checks.
+INSERT INTO places VALUES
+  (13, 'مدرسة في القاهرة'),
+  (14, 'مدرسة القاهرة'),
+  (15, 'مدرسة قرب القاهرة');
+SELECT pg_temp.expect('quoted stopword remains an exact word', arabic_tsquery('"مدرسة في القاهرة"'), '{13}');
+SELECT pg_temp.expect('unquoted stopword remains optional', arabic_tsquery('مدرسة في القاهرة'), '{13,14,15}');
+SELECT pg_temp.expect('quote state resets after the closing quote', arabic_tsquery('"مدرسة في القاهرة" من or "الطبخ المصري"'), '{9,13}');
+SELECT pg_temp.expect('a quoted stopword can be searched', arabic_tsquery('"في"'), '{13}');
+SELECT pg_temp.expect('curly quotes work for phrase search', arabic_tsquery('“مدرسة القاهرة”'), '{14}');
+SELECT pg_temp.expect('curly quotes keep a quoted stopword exact', arabic_tsquery('“مدرسة في القاهرة”'), '{13}');
+SELECT pg_temp.expect('low double quote works for phrase search', arabic_tsquery('„مدرسة القاهرة”'), '{14}');
+
+-- A word and the same word with ال find each other (the stemmer can give them
+-- different stems, like شرك and شركه).
+INSERT INTO places VALUES
+  (16, 'الشركة العربية للسياحة'),
+  (17, 'شركة النور'),
+  (18, 'الفندق الكبير'),
+  (19, 'والد العروس');
+SELECT pg_temp.expect('شركة finds الشركة', arabic_tsquery('شركة'), '{16,17}');
+SELECT pg_temp.expect('الشركة finds شركة', arabic_tsquery('الشركة'), '{16,17}');
+SELECT pg_temp.expect('بالشركة finds شركة', arabic_tsquery('بالشركة'), '{16,17}');
+SELECT pg_temp.expect('فندق finds الفندق', arabic_tsquery('فندق'), '{18}');
+SELECT pg_temp.expect('with or without ال inside a phrase', arabic_tsquery('"شركة العربية"'), '{16}');
+SELECT pg_temp.expect('minus leaves out both forms', arabic_tsquery('النور -الشركة'), '{}');
+SELECT pg_temp.expect('or with both forms', arabic_tsquery('فندق or شركة'), '{16,17,18}');
+SELECT pg_temp.expect('دين does not find والد', arabic_tsquery('دين'), '{}');
+SELECT pg_temp.expect('prefix: a whole word finds itself with ال', arabic_prefix_tsquery('فندق'), '{18}');
+DO $$ BEGIN
+  IF arabic_tsquery('شركة', 'simple')::text <> U&'''\0634\0631\0643\0647''' THEN RAISE EXCEPTION 'FAIL simple config should not add stems'; END IF;
+  RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
 DROP TABLE places;

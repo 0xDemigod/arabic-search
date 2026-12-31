@@ -11,6 +11,7 @@ the same command works on Linux, macOS, and Windows.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import pathlib
 import re
@@ -21,6 +22,13 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATABASE = f"arabic_search_test_{os.getpid()}"
+GENERATED = (
+    "sql/arabic_search.sql",
+    "sql/uninstall.sql",
+    "sql/arabic_search_plurals.sql",
+    "js/src/rules.generated.ts",
+    "python/arabic_search/_rules.py",
+)
 
 
 def executable(name: str) -> str:
@@ -56,26 +64,19 @@ def run_filtered(command: list[str], pattern: str, *, cwd: pathlib.Path = ROOT) 
         raise subprocess.CalledProcessError(result.returncode, command)
 
 
-def check_generated_files() -> None:
-    git = shutil.which("git")
-    if git is None:
-        return
-    inside = subprocess.run(
-        [git, "-C", str(ROOT), "rev-parse", "--is-inside-work-tree"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    if inside.returncode:
-        return
-    diff = subprocess.run(
-        [git, "-C", str(ROOT), "diff", "--quiet", "--", "sql", "js/src", "python"]
-    )
-    if diff.returncode == 1:
-        raise SystemExit(
-            "generated files are out of date: run scripts/generate.py and commit"
-        )
-    if diff.returncode:
-        raise subprocess.CalledProcessError(diff.returncode, diff.args)
+def generated_checksum() -> str:
+    """Hash the generated files, to see if the generator changes them.
+
+    Not `git diff`: running the generator must be enough to pass, without
+    staging or committing.
+    """
+    digest = hashlib.sha256()
+    for name in GENERATED:
+        path = ROOT / name
+        digest.update(name.encode() + b"\0")
+        digest.update(path.read_bytes() if path.is_file() else b"<missing>")
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -85,8 +86,12 @@ def main(argv: list[str] | None = None) -> int:
     psql = executable("psql")
     npm = executable("npm")
 
+    before = generated_checksum()
     run([sys.executable, "-I", str(ROOT / "scripts" / "generate.py")])
-    check_generated_files()
+    if generated_checksum() != before:
+        raise SystemExit(
+            "generated files are out of date: run scripts/generate.py and commit"
+        )
 
     created = False
     try:
@@ -135,6 +140,30 @@ def main(argv: list[str] | None = None) -> int:
                 "ON_ERROR_STOP=1",
                 "-f",
                 str(ROOT / "tests" / "search_test.sql"),
+            ],
+            r"ok |skip|FAIL|passed",
+        )
+        run(
+            [
+                psql,
+                *database_connection,
+                "-X",
+                "-q",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-f",
+                str(ROOT / "sql" / "arabic_search_plurals.sql"),
+            ]
+        )
+        run_filtered(
+            [
+                psql,
+                *database_connection,
+                "-X",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-f",
+                str(ROOT / "tests" / "plurals_test.sql"),
             ],
             r"ok |skip|FAIL|passed",
         )

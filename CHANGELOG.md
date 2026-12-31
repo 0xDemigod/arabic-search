@@ -4,15 +4,84 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## Unreleased
 
+### Upgrading
+- Run `sql/arabic_search.sql` again. If your text has `چ`, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows. If your text doesn't have `چ`, there is nothing to rebuild.
+- JavaScript and Python: if you saved normalized text that had `چ`, normalize it again.
+
+### Added
+- `چ` now matches `ج`, so `جينز` finds `چينز`.
+- Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
+- `scripts/test.py`: run every test on Windows without bash, Git Bash or WSL (#3, #8, thanks @haosonqw1322-arch).
+
+## 0.6.0 (2026-12-29)
+
+### Upgrading
+- Run `sql/arabic_search.sql` again. The plurals add-on hasn't changed, so its file doesn't need to run again.
+- If your text has `ھ` (Urdu heh doachashmee, U+06BE), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows, even ones 0.5.0 found.
+- If your text doesn't have `ھ`, there is nothing to rebuild. The `ال` fix only changes the query.
+- JavaScript and Python: if you saved normalized text that had `ھ`, normalize it again. The `ال` fix is in the SQL file, not in these packages.
+
+### Added
+- `ھ` now matches `ه`, so `زهرة` finds `زھرة` (#28, #34, thanks @zeyadsleem).
+- Demo page: searching only a very common word such as `في` or `من` now says arabic-search skips it and asks for another word, instead of looking broken (#24, #35, thanks @zeyadsleem).
+- CI now runs the tests on PostgreSQL 18 and 19 as well (#23, #36, thanks @Vivekbhamboo7).
+
+### Fixed
+- `شركة` now finds `الشركة`, and the other way round. Many common words, like `مدرسة`, `سيارة` and `فندق`, were missed when only one side had `ال`. `arabic_tsquery` and `arabic_prefix_tsquery` now look for both stems (#37).
+
+## 0.5.0 (2026-12-26)
+
+### Upgrading
+- Run `sql/arabic_search.sql` again. If you use the plurals add-on, run `sql/arabic_search_plurals.sql` again after it.
+- If your text has `ڤ` or `پ`, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with these letters miss rows, even ones 0.4.1 found.
+- If your text has neither letter, there is nothing to rebuild. The other changes only affect the query.
+- JavaScript and Python: if you saved normalized text that had `ڤ` or `پ`, normalize it again.
+
+### Added
+- `ڤ` now matches `ف` and `پ` matches `ب`, so `فيديو` finds `ڤيديو` and `بيتزا` finds `پيتزا` (#10, #31, thanks @mohmad-dev).
+- Moroccan, Levantine and Gulf stopwords such as `ديال`, `شو`, `وين` and `الحين`, so `وين مطعم` finds `مطعم` (#29, #30, thanks @mohmad-dev). Like the other stopwords, they are ignored while typing too: `شو` alone finds nothing, `شور` finds `شوربة`.
+- Arabic README (`README.ar.md`), linked from `README.md` (#11, #21, thanks @zeyadsleem).
+- README: how to highlight the words that matched, keeping the stored spelling (#27, #33, thanks @zeyadsleem).
+- The JavaScript and Python packages are on npm and PyPI: `npm install arabic-search`, `pip install arabic-search`.
+
+### Fixed
+- `arabic_prefix_tsquery` now finds `الصيدلية` as soon as you type `الص` (#22, #32, thanks @jeremyjpj0916).
+- The Python package no longer uses a license setting that setuptools stops supporting in February 2027.
+
+## 0.4.1 (2026-12-23)
+
+### Upgrading
+- Nothing to run in your database. The search rules and SQL functions are the same as in 0.4.0.
+
+### Fixed
+- `npm pack` now ships the built code, a README and the license, instead of an empty package (#16).
+- `pip install ./python` works (#17).
+
+## 0.4.0 (2026-12-22)
+
+### Upgrading
+- Run `sql/arabic_search.sql` again. `arabic_tsvector` gives the same output as before, so full-text indexes and stored `tsvector` columns need nothing.
+- `arabic_normalize` now turns curly double quotes (“ ” „) into `"`. If you index `arabic_normalize` (the trigram or `LIKE` recipes) or store its result in a column, and your text has those quotes, rebuild that index (`REINDEX INDEX your_index;`) and refresh that column (`UPDATE places SET name = name;`).
+
+### Added
+- Plurals add-on: `sql/arabic_search_plurals.sql` and `arabic_plural_tsquery`, so `مطاعم` finds `مطعم` and the other way round. Optional, and it doesn't change existing indexes. Word list by @kareemkhaalil (#12, #19).
+
+### Fixed
+- Curly double quotes (“ ” „) now work for exact phrase search, like straight quotes and « » (#9, thanks @haseemajaz).
+
+## 0.3.0 (2026-12-22)
+
+### Upgrading
+- No `REINDEX` needed when updating from 0.2.0: only the query functions (`arabic_search_terms`, `arabic_tsquery`) changed. `arabic_normalize` and `arabic_tsvector` give the same output as before.
+
 ### Fixed
 - README: corrected the claim that Postgres's own full-text search treats all Arabic spellings as different, and added a tested comparison with it.
-- Stopwords with attached punctuation are removed from queries without changing the remaining tokens (#1).
-- README: documented the existing quoted-phrase gap (#2).
+- Stopwords with attached punctuation are removed from queries without changing the remaining tokens (#1, thanks @Ash1-gif).
+- Keep stopwords inside quoted phrases in `arabic_tsquery` so the exact phrase matches (#2, thanks @cyber-suraj).
 
 ### Added
 - `CONTRIBUTING.md`: how to set up, change a rule, add test cases and run the tests.
-- The Python helper is now marked as typed (`py.typed`), so type checkers use its type hints (#4).
-- `scripts/test.py`: run the full test suite on Windows without bash, Git Bash or WSL (#3).
+- The Python helper is now marked as typed (`py.typed`), so type checkers use its type hints (#4, thanks @elmehdibajji45-lang).
 
 ## 0.2.0 (2026-12-22)
 
