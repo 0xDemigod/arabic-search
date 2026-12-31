@@ -34,7 +34,8 @@ export function normalizeArabic(input: string): string {
 /** Remove harakat, Quranic marks and tatweel only. Letters stay as they are. */
 export function stripTashkeel(input: string): string {
   let out = "";
-  for (const ch of input) if (!STRIP.has(ch)) out += ch;
+  // NFC first: a letter plus a hamza mark stored after it is one letter.
+  for (const ch of input.normalize("NFC")) if (!STRIP.has(ch)) out += ch;
   return out;
 }
 

@@ -30,7 +30,8 @@ def normalize_arabic(text: str) -> str:
 
 def strip_tashkeel(text: str) -> str:
     """Remove harakat, Quranic marks and tatweel only."""
-    return text.translate(_STRIP)
+    # NFC first: a letter plus a hamza mark stored after it is one letter.
+    return unicodedata.normalize("NFC", text).translate(_STRIP)
 
 
 def search_terms(query: str) -> list[str]:
