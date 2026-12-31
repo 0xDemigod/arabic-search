@@ -252,6 +252,21 @@
       "same word, other spelling"
     ],
     [
+      "شىء",
+      "شي",
+      "final hamza after alef maqsura, as typed in Egypt"
+    ],
+    [
+      "شیء",
+      "شي",
+      "final hamza after Farsi yeh"
+    ],
+    [
+      "سىء",
+      "سي",
+      "final hamza after alef maqsura"
+    ],
+    [
       "شيءٌ",
       "شي",
       "final hamza with tanween"

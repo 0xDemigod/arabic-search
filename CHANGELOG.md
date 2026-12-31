@@ -7,6 +7,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Upgrading
 - Run `sql/arabic_search.sql` again. If your text has `چ`, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows. If your text doesn't have `چ`, there is nothing to rebuild.
 - JavaScript and Python: if you saved normalized text that had `چ`, normalize it again.
+- If your text has `ىء` or `یء` (as in `شىء`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for those words miss rows. If your text doesn't have them, there is nothing to rebuild.
 
 ### Added
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
@@ -15,6 +16,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Fixed
 - `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
+
+### Fixed
+- `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
 
 ## 0.6.0 (2026-12-29)
 
