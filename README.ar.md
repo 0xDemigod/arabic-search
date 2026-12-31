@@ -254,7 +254,7 @@ python3 scripts/generate.py
 كل لغة تشغّل الحالات نفسها من [`tests/cases.json`](tests/cases.json)، ويفحص `tests/search_test.sql` عمليات بحث حقيقية من أولها لآخرها داخل Postgres، بما فيها استخدام الفهرس.
 
 ```bash
-bash scripts/test.sh "-h localhost -U postgres"   # يحتاج psql وnode 18+ وpython 3.9+
+python3 scripts/test.py "-h localhost -U postgres"   # يحتاج psql وnode 18+ وpython 3.9+
 ```
 
 ## المساهمة

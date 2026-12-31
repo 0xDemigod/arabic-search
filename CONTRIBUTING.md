@@ -8,7 +8,7 @@ Everything you need is free: Git, Python, Node.js and PostgreSQL. You don't need
 
 - **Git**
 - **Python 3.9 or newer** (runs the generator and the Python tests; no packages to install)
-- **Node.js 18 or newer** (runs the JavaScript tests)
+- **Node.js 18 or newer** (runs the JavaScript tests). On Windows, 22 or newer
 - **PostgreSQL 13 or newer** with a UTF8 database. Any of these works:
   - a local install from [postgresql.org/download](https://www.postgresql.org/download/)
   - Docker: `docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`
@@ -48,7 +48,14 @@ The generator prints a line like `generated v0.6.0: 55 mapped chars, 106 deleted
 Give `scripts/test.py` the `psql` options for a server where you may create a scratch database. With the Docker command above:
 
 ```bash
-PGPASSWORD=postgres python scripts/test.py "-h localhost -U postgres"
+PGPASSWORD=postgres python3 scripts/test.py "-h localhost -U postgres"
+```
+
+On Windows, in PowerShell, with PostgreSQL's `bin` folder on your `PATH`:
+
+```powershell
+$env:PGPASSWORD = "postgres"
+python scripts/test.py "-h localhost -U postgres"
 ```
 
 You should see:
@@ -72,7 +79,7 @@ python3 tests/run_sql_cases.py "-h localhost -U postgres -d yourdb"   # SQL case
 bash scripts/test_packages.sh                         # builds and installs both packages, no database needed
 ```
 
-GitHub runs the same tests on PostgreSQL 13, 14, 15, 16, 17, 18 and 19 for every pull request.
+GitHub runs the same tests on PostgreSQL 13, 14, 15, 16, 17, 18 and 19 for every pull request, and once on Windows.
 
 ## Change or add a rule
 

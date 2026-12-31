@@ -74,7 +74,9 @@ def generated_checksum() -> str:
     for name in GENERATED:
         path = ROOT / name
         digest.update(name.encode() + b"\0")
-        digest.update(path.read_bytes() if path.is_file() else b"<missing>")
+        content = path.read_bytes() if path.is_file() else b"<missing>"
+        # Git may check files out with Windows line endings.
+        digest.update(content.replace(b"\r\n", b"\n"))
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -85,9 +87,14 @@ def main(argv: list[str] | None = None) -> int:
     connection = shlex.split(connection_text, posix=os.name != "nt")
     psql = executable("psql")
     npm = executable("npm")
+    # Windows defaults to an encoding without Arabic letters.
+    os.environ["PGCLIENTENCODING"] = "UTF8"
+    sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
+    sys.stderr.reconfigure(encoding="utf-8")
+    python = [sys.executable, "-I", "-X", "utf8"]
 
     before = generated_checksum()
-    run([sys.executable, "-I", str(ROOT / "scripts" / "generate.py")])
+    run([*python, str(ROOT / "scripts" / "generate.py")])
     if generated_checksum() != before:
         raise SystemExit(
             "generated files are out of date: run scripts/generate.py and commit"
@@ -125,8 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         run(
             [
-                sys.executable,
-                "-I",
+                *python,
                 str(ROOT / "tests" / "run_sql_cases.py"),
                 sql_case_connection,
             ]
@@ -194,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
             if drop.returncode and sys.exc_info()[0] is None:
                 raise subprocess.CalledProcessError(drop.returncode, drop.args)
 
-    run([sys.executable, "-I", str(ROOT / "python" / "test_cases.py")])
+    run([*python, str(ROOT / "python" / "test_cases.py")])
     run(
         [npm, "install", "--no-audit", "--no-fund", "--silent"],
         cwd=ROOT / "js",
