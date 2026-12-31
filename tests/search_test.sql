@@ -128,5 +128,33 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+INSERT INTO places VALUES
+  (20, 'فندق النيل'),
+  (21, 'بيتزا'),
+  (22, 'سيارات');
+
+SELECT pg_temp.expect('prefix: hotel before the last letter', arabic_prefix_tsquery('فند'), '{18,20}');
+SELECT pg_temp.expect('prefix: pizza before the last letter', arabic_prefix_tsquery('بيت'), '{21}');
+SELECT pg_temp.expect('prefix: cars before the last letter', arabic_prefix_tsquery('سيا'), '{16,22}');
+SELECT pg_temp.expect('prefix: added alternatives stay in the word group', arabic_prefix_tsquery('فند النيل'), '{20}');
+DO $$ BEGIN
+  IF arabic_tsvector('نديم') @@ arabic_prefix_tsquery('فن') THEN
+    RAISE EXCEPTION 'FAIL prefix: two letters must not be stripped';
+  END IF;
+  IF arabic_tsvector('الد') @@ arabic_prefix_tsquery('بال') OR
+     arabic_tsvector('الد') @@ arabic_prefix_tsquery('وال') OR
+     NOT (arabic_tsvector('بال') @@ arabic_prefix_tsquery('بال')) OR
+     NOT (arabic_tsvector('والد') @@ arabic_prefix_tsquery('وال')) THEN
+    RAISE EXCEPTION 'FAIL prefix: article handling must stay unchanged';
+  END IF;
+  IF arabic_tsvector('نديم', 'simple') @@ arabic_prefix_tsquery('فند', 'simple') THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must not strip the first letter';
+  END IF;
+  IF NOT (arabic_tsvector('فندق', 'simple') @@ arabic_prefix_tsquery('فند', 'simple')) THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must preserve the literal prefix';
+  END IF;
+  RAISE NOTICE 'ok  prefix: simple config keeps the first letter';
+END $$;
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

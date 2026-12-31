@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+- Search-as-you-type now finds words such as `فندق`, `بيتزا` and `سيارات` when their first letter is stripped by the Arabic stemmer (#43). Run `sql/arabic_search.sql` again; existing indexes do not need rebuilding. Prefix matches may include words starting with the remaining letters.
+
 ## 0.6.0 (2026-12-29)
 
 ### Upgrading
