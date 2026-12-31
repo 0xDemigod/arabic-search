@@ -10,6 +10,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Added
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
+- Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
 
 ## 0.6.0 (2026-12-29)
 
