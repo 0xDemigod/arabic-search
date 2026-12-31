@@ -136,5 +136,10 @@ INSERT INTO places VALUES
 SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
 SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
 
+-- Question words are skipped like the other stopwords.
+INSERT INTO places VALUES (23, 'مطعم سمك');
+SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
+SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{23}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

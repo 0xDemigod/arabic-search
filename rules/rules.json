@@ -304,6 +304,10 @@
     "بتاع",
     "بتاعة",
     "بتاعت",
+    "بتوع",
+    "بتاعي",
+    "بتاعك",
+    "بتاعنا",
     "ديال",
     "ديالي",
     "ديالك",
@@ -322,7 +326,13 @@
     "هلق",
     "مشان",
     "وين",
-    "فين"
+    "فين",
+    "أين",
+    "كيف",
+    "لماذا",
+    "ليه",
+    "ازاي",
+    "امتى"
   ],
   "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali.",
   "context": [
