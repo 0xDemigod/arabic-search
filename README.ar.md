@@ -126,8 +126,14 @@ LIMIT 5;
 ### مطابقة بسيطة من غير بحث نصي كامل
 
 ```sql
-SELECT * FROM products WHERE arabic_normalize(title) LIKE '%' || arabic_normalize($1) || '%';
+SELECT *
+FROM products
+WHERE arabic_normalize(title) LIKE '%'
+      || replace(replace(replace(arabic_normalize($1), '\', '\\'), '%', '\%'), '_', '\_')
+      || '%';
 ```
+
+هذا يضع `\` قبل `%` و`_` و`\` في نص البحث حتى يعاملها LIKE كحروف عادية وليست رموز بحث.
 
 يمكن أن يستخدم هذا فهرس trigram مثل الذي بالأعلى (على `arabic_normalize(title)`) عندما يكون نص البحث 3 حروف أو أكثر.
 
