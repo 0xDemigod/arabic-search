@@ -128,5 +128,10 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Question words are skipped like the other stopwords.
+INSERT INTO places VALUES (20, 'مطعم سمك');
+SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{20}');
+SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{20}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
