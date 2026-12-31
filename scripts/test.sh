@@ -6,9 +6,38 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONN="${1:-}"
 DB="arabic_search_test_$$"
 
+# Check generated files by checksum around the generator, not with `git diff`:
+# running the generator must make the check pass without staging or committing.
+generated_checksum() {
+  python3 -I - "$ROOT" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+files = (
+    "sql/arabic_search.sql",
+    "sql/uninstall.sql",
+    "sql/arabic_search_plurals.sql",
+    "js/src/rules.generated.ts",
+    "python/arabic_search/_rules.py",
+)
+digest = hashlib.sha256()
+for rel in files:
+    path = root / rel
+    digest.update(rel.encode() + b"\0")
+    digest.update(path.read_bytes() if path.is_file() else b"<missing>")
+    digest.update(b"\0")
+print(digest.hexdigest())
+PY
+}
+
+BEFORE="$(generated_checksum)"
 python3 -I "$ROOT/scripts/generate.py"
-if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git -C "$ROOT" diff --quiet -- sql js/src python || { echo "generated files are out of date: run scripts/generate.py and commit"; exit 1; }
+AFTER="$(generated_checksum)"
+if [ "$BEFORE" != "$AFTER" ]; then
+  echo "generated files are out of date: run scripts/generate.py and commit"
+  exit 1
 fi
 
 psql $CONN -X -q -c "CREATE DATABASE $DB"
