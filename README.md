@@ -136,6 +136,35 @@ This escapes `%`, `_`, and `\` in the search text so LIKE treats them as normal 
 
 This can use a trigram index like the one above (on `arabic_normalize(title)`) when the search text has 3 letters or more.
 
+### Search a title and a description together
+
+Use `coalesce` so a `NULL` description does not make the whole search text `NULL`. Give the title a higher weight with `setweight` so title matches rank above description matches, and store the combined vector in a generated column so the index matches the query:
+
+```sql
+CREATE TABLE items (id int, title text, body text);
+INSERT INTO items VALUES
+  (1, 'مستشفى الأمل', 'قسم أطفال'),
+  (2, 'مستشفى الأمل', NULL),
+  (3, 'عيادة', 'قسم أطفال في مستشفى الأمل');
+
+ALTER TABLE items ADD COLUMN search tsvector
+  GENERATED ALWAYS AS (
+    setweight(arabic_tsvector(coalesce(title, '')), 'A') ||
+    setweight(arabic_tsvector(coalesce(body, '')), 'B')
+  ) STORED;
+CREATE INDEX items_search_idx ON items USING gin (search);
+
+SELECT id, title
+FROM items
+WHERE search @@ arabic_tsquery('مستشفي الامل')
+ORDER BY ts_rank(search, arabic_tsquery('مستشفي الامل')) DESC;
+--  1 | مستشفى الأمل
+--  2 | مستشفى الأمل
+--  3 | عيادة
+```
+
+Both rows with `مستشفى الأمل` in the title are found, including row 2 whose description is `NULL`; row 3 matches through its description and ranks below the title matches.
+
 ### Speed: when the text is normalized
 
 With an index, Postgres normalizes each row once, when it is written. A search only normalizes what the user typed, then looks it up. Without an index, every search normalizes every row.
