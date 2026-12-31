@@ -187,6 +187,13 @@
         "067E"
       ],
       "why": "پ (pe, used for foreign p sounds) -> ب"
+    },
+    {
+      "to": "062C",
+      "from": [
+        "0686"
+      ],
+      "why": "چ (che, used in Egypt for foreign j sounds) -> ج"
     }
   ],
   "tashkeel": [
