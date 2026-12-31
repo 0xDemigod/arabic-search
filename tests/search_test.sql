@@ -128,10 +128,23 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Alef maqsura and Farsi yeh before a final hamza: شىء, شیء and سىء.
+INSERT INTO places VALUES
+  (20, 'أي شىء'),
+  (21, 'شیء آخر'),
+  (22, 'عمل سىء');
+SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
+SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
+
+-- Question words are skipped like the other stopwords.
+INSERT INTO places VALUES (23, 'مطعم سمك');
+SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
+SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{23}');
+
 -- An isolated tashkeel form (text from PDFs can have them) doesn't split the word.
-INSERT INTO places VALUES (20, U&'\0645\0639\0631\0636 \0633\064A\0651\0627\0631\0627\062A \0645\062D\0645\FC60\062F');
-SELECT pg_temp.expect('isolated shadda in the data', arabic_tsquery('معرض محمد'), '{20}');
-SELECT pg_temp.expect('isolated shadda in the query', arabic_tsquery(U&'\0645\0639\0631\0636 \0645\062D\0645\FC60\062F'), '{20}');
+INSERT INTO places VALUES (24, U&'\0645\0639\0631\0636 \0633\064A\0651\0627\0631\0627\062A \0645\062D\0645\FC60\062F');
+SELECT pg_temp.expect('isolated shadda in the data', arabic_tsquery('معرض محمد'), '{24}');
+SELECT pg_temp.expect('isolated shadda in the query', arabic_tsquery(U&'\0645\0639\0631\0636 \0645\062D\0645\FC60\062F'), '{24}');
 
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
