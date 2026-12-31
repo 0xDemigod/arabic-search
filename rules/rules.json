@@ -332,9 +332,9 @@
       "why": "yeh-hamza or hamza before waw is written as waw-hamza: مسئول = مسؤول, شئون = شؤون, رءوف = رؤوف"
     },
     {
-      "pattern": "\\u064A[\\u0621\\u0626](?=[^\\u0621-\\u064A]|$)",
+      "pattern": "[\\u064A\\u0649\\u06CC][\\u0621\\u0626](?=[^\\u0621-\\u064A\\u06CC]|$)",
       "replace": "\\u064A",
-      "why": "final hamza after yeh: شيء = شئ, سيء = سيئ, بطيء = بطئ"
+      "why": "final hamza after yeh, alef maqsura or Farsi yeh: شيء = شئ = شىء = شیء, سيء = سيئ = سىء, بطيء = بطئ"
     }
   ],
   "_context_note": "Context rules run after tashkeel/tatweel/invisible marks are deleted and before the letter map. Patterns use only syntax that PostgreSQL, JavaScript and Python regexes share; \\uXXXX is expanded to the character by the generator."

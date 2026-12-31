@@ -128,5 +128,13 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Alef maqsura and Farsi yeh before a final hamza: شىء, شیء and سىء.
+INSERT INTO places VALUES
+  (20, 'أي شىء'),
+  (21, 'شیء آخر'),
+  (22, 'عمل سىء');
+SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
+SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
