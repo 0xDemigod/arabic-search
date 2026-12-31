@@ -125,8 +125,14 @@ Keep the `WHERE ... %` line. It lets Postgres use the index; with only `ORDER BY
 ### Simple matching without full-text search
 
 ```sql
-SELECT * FROM products WHERE arabic_normalize(title) LIKE '%' || arabic_normalize($1) || '%';
+SELECT *
+FROM products
+WHERE arabic_normalize(title) LIKE '%'
+      || replace(replace(replace(arabic_normalize($1), '\', '\\'), '%', '\%'), '_', '\_')
+      || '%';
 ```
+
+This escapes `%`, `_`, and `\` in the search text so LIKE treats them as normal characters.
 
 This can use a trigram index like the one above (on `arabic_normalize(title)`) when the search text has 3 letters or more.
 
