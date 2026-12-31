@@ -7,6 +7,16 @@
       "alef with hamza above"
     ],
     [
+      "چينز رجالي",
+      "جينز رجالي",
+      "che -> jeem (Egyptian spelling of jeans)"
+    ],
+    [
+      "چاكيت جلد",
+      "جاكيت جلد",
+      "che -> jeem (Egyptian spelling of jacket)"
+    ],
+    [
       "ڤيديو",
       "فيديو",
       "ve -> feh (foreign v)"
@@ -242,6 +252,21 @@
       "same word, other spelling"
     ],
     [
+      "شىء",
+      "شي",
+      "final hamza after alef maqsura, as typed in Egypt"
+    ],
+    [
+      "شیء",
+      "شي",
+      "final hamza after Farsi yeh"
+    ],
+    [
+      "سىء",
+      "سي",
+      "final hamza after alef maqsura"
+    ],
+    [
       "شيءٌ",
       "شي",
       "final hamza with tanween"
@@ -283,6 +308,10 @@
     [
       "كتــــاب",
       "كتاب"
+    ],
+    [
+      "\u0627\u0653\u0645\u0627\u0644 \u0627\u0654\u062d\u0645\u062f",
+      "آمال أحمد"
     ]
   ],
   "search_terms": [

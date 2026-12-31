@@ -128,15 +128,30 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Alef maqsura and Farsi yeh before a final hamza: شىء, شیء and سىء.
 INSERT INTO places VALUES
-  (20, 'فندق النيل'),
-  (21, 'بيتزا'),
-  (22, 'سيارات');
+  (20, 'أي شىء'),
+  (21, 'شیء آخر'),
+  (22, 'عمل سىء');
+SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
+SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
 
-SELECT pg_temp.expect('prefix: hotel before the last letter', arabic_prefix_tsquery('فند'), '{18,20}');
-SELECT pg_temp.expect('prefix: pizza before the last letter', arabic_prefix_tsquery('بيت'), '{21}');
-SELECT pg_temp.expect('prefix: cars before the last letter', arabic_prefix_tsquery('سيا'), '{16,22}');
-SELECT pg_temp.expect('prefix: added alternatives stay in the word group', arabic_prefix_tsquery('فند النيل'), '{20}');
+INSERT INTO places VALUES
+  (23, 'فندق النيل'),
+  (24, 'نديم'),
+  (25, 'سيارات'),
+  (26, 'فواتير'),
+  (27, 'سعر'),
+  (28, 'عربية'),
+  (29, 'عرض'),
+  (30, 'فواتير النيل');
+
+SELECT pg_temp.expect('prefix: cars before the last letters', arabic_prefix_tsquery('سيار'), '{25}');
+SELECT pg_temp.expect('prefix: invoices before the last letters', arabic_prefix_tsquery('فوات'), '{26,30}');
+SELECT pg_temp.expect('prefix: added alternatives stay in the word group', arabic_prefix_tsquery('فوات النيل'), '{30}');
+SELECT pg_temp.expect('prefix: price keeps the first letter', arabic_prefix_tsquery('سعر'), '{27}');
+SELECT pg_temp.expect('prefix: short hotel fragment keeps only the existing article match', arabic_prefix_tsquery('فند'), '{18}');
+SELECT pg_temp.expect('prefix: complete hotel word still matches', arabic_prefix_tsquery('فندق'), '{18,23}');
 DO $$ BEGIN
   IF arabic_tsvector('نديم') @@ arabic_prefix_tsquery('فن') THEN
     RAISE EXCEPTION 'FAIL prefix: two letters must not be stripped';
@@ -147,10 +162,11 @@ DO $$ BEGIN
      NOT (arabic_tsvector('والد') @@ arabic_prefix_tsquery('وال')) THEN
     RAISE EXCEPTION 'FAIL prefix: article handling must stay unchanged';
   END IF;
-  IF arabic_tsvector('نديم', 'simple') @@ arabic_prefix_tsquery('فند', 'simple') THEN
+  IF arabic_tsvector('واتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple') THEN
     RAISE EXCEPTION 'FAIL prefix: simple config must not strip the first letter';
   END IF;
-  IF NOT (arabic_tsvector('فندق', 'simple') @@ arabic_prefix_tsquery('فند', 'simple')) THEN
+  IF NOT (arabic_tsvector('فواتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple')) OR
+     NOT (arabic_tsvector('فندق', 'simple') @@ arabic_prefix_tsquery('فند', 'simple')) THEN
     RAISE EXCEPTION 'FAIL prefix: simple config must preserve the literal prefix';
   END IF;
   RAISE NOTICE 'ok  prefix: simple config keeps the first letter';

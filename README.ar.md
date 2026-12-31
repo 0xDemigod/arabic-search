@@ -45,7 +45,7 @@
 | `، ؛ ؟ ٪ ٫ « »` | `, ; ? % . " "` | علامات الترقيم العربية |
 | `ک ی` | `ك ي` | الكاف والياء الفارسيتان |
 | `ھ ہ` | `ه` | صورتا الهاء في الأردية، فتجد `زهرة` كلمة `زھرة` |
-| `ڤ پ` | `ف ب` | حرفان لصوتي v وp الأجنبيين، فتجد `فيديو` كلمة `ڤيديو` |
+| `ڤ پ چ` | `ف ب ج` | أحرف لأصوات v وp وj الأجنبية، فتجد `فيديو` كلمة `ڤيديو` و`جينز` كلمة `چينز` |
 | علامات غير مرئية ومسافات زائدة | تُحذف / مسافة واحدة | علامات العرض الصفري والاتجاه والتابات والأسطر الجديدة |
 | `iPhone` | `iphone` | تحويل الحروف اللاتينية إلى صغيرة |
 
@@ -126,8 +126,14 @@ LIMIT 5;
 ### مطابقة بسيطة من غير بحث نصي كامل
 
 ```sql
-SELECT * FROM products WHERE arabic_normalize(title) LIKE '%' || arabic_normalize($1) || '%';
+SELECT *
+FROM products
+WHERE arabic_normalize(title) LIKE '%'
+      || replace(replace(replace(arabic_normalize($1), '\', '\\'), '%', '\%'), '_', '\_')
+      || '%';
 ```
+
+هذا يضع `\` قبل `%` و`_` و`\` في نص البحث حتى يعاملها LIKE كحروف عادية وليست رموز بحث.
 
 يمكن أن يستخدم هذا فهرس trigram مثل الذي بالأعلى (على `arabic_normalize(title)`) عندما يكون نص البحث 3 حروف أو أكثر.
 
@@ -248,7 +254,7 @@ python3 scripts/generate.py
 كل لغة تشغّل الحالات نفسها من [`tests/cases.json`](tests/cases.json)، ويفحص `tests/search_test.sql` عمليات بحث حقيقية من أولها لآخرها داخل Postgres، بما فيها استخدام الفهرس.
 
 ```bash
-bash scripts/test.sh "-h localhost -U postgres"   # يحتاج psql وnode 18+ وpython 3.9+
+python3 scripts/test.py "-h localhost -U postgres"   # يحتاج psql وnode 18+ وpython 3.9+
 ```
 
 ## المساهمة

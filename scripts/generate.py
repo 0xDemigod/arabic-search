@@ -129,12 +129,14 @@ AS $fn$
 $fn$;
 
 -- 2. arabic_strip_tashkeel(text): only removes harakat/Quranic marks and
---    tatweel. Letters are left as they are. Handy for display or light matching.
+--    tatweel. Letters are left as they are. NFC first, so a letter and the
+--    hamza mark stored after it (some file names from a Mac) stay one letter.
+--    Handy for display or light matching.
 CREATE OR REPLACE FUNCTION arabic_strip_tashkeel(input text)
 RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 AS $fn$
-  SELECT pg_catalog.translate(input, {sql_strip}, '')
+  SELECT pg_catalog.translate(pg_catalog.normalize(input, 'NFC'), {sql_strip}, '')
 $fn$;
 
 -- 3. arabic_search_terms(text): normalized query words with common Arabic
@@ -243,7 +245,7 @@ AS $fn$
                       CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
                  || ':*'
                  || CASE WHEN bare = w
-                           AND w ~ {sql_u('^[فبوكس][ء-ي]{2,}$')}
+                           AND w ~ {sql_u('^[فبوكس][ء-ي]{3,}$')}
                            AND pg_catalog.to_tsvector(config, {sql_u('السياره')})
                                <> pg_catalog.to_tsvector('pg_catalog.simple', {sql_u('السياره')})
                          THEN ' | ' || pg_catalog.quote_literal(pg_catalog.substr(w, 2)) || ':*'
