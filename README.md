@@ -310,7 +310,7 @@ The plurals list is `rules/synonyms.csv`: one `singular,plural` pair per line, n
 Every language runs the same cases from [`tests/cases.json`](tests/cases.json), and `tests/search_test.sql` checks real searches end to end in Postgres, including that the index is used.
 
 ```bash
-bash scripts/test.sh "-h localhost -U postgres"   # needs psql, node 18+, python 3.9+
+python3 scripts/test.py "-h localhost -U postgres"   # needs psql, node 18+, python 3.9+
 ```
 
 ## Contributing
