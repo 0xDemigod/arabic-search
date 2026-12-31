@@ -7,11 +7,17 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Upgrading
 - Run `sql/arabic_search.sql` again. If your text has `چ`, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows. If your text doesn't have `چ`, there is nothing to rebuild.
 - JavaScript and Python: if you saved normalized text that had `چ`, normalize it again.
+- If your text has `ىء` or `یء` (as in `شىء`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for those words miss rows. If your text doesn't have them, there is nothing to rebuild.
 
 ### Added
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
 - Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
-- Question words `أين`, `كيف`, `لماذا`, `ليه`, `ازاي`, `امتى` and `إيه`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
+- `scripts/test.py`: run every test on Windows without bash, Git Bash or WSL (#3, #8, thanks @haosonqw1322-arch).
+- Question words `أين`, `كيف`, `لماذا`, `ليه`, `ازاي` and `امتى`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
+
+### Fixed
+- `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
+- `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
 
 ## 0.6.0 (2026-12-29)
 

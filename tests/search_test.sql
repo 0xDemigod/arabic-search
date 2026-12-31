@@ -128,10 +128,18 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Alef maqsura and Farsi yeh before a final hamza: شىء, شیء and سىء.
+INSERT INTO places VALUES
+  (20, 'أي شىء'),
+  (21, 'شیء آخر'),
+  (22, 'عمل سىء');
+SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
+SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
+
 -- Question words are skipped like the other stopwords.
-INSERT INTO places VALUES (20, 'مطعم سمك');
-SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{20}');
-SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{20}');
+INSERT INTO places VALUES (23, 'مطعم سمك');
+SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
+SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{23}');
 
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
